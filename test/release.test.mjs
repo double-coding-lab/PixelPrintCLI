@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateRelease } from "../scripts/release.mjs";
 const pkg = {
-  name: "@double-coding-lab/pixelprint-cli",
+  name: "@double-coding/pixelprint-cli",
   version: "0.1.0",
   repository: { url: "https://github.com/double-coding-lab/PixelPrintCLI.git" },
 };

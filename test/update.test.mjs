@@ -10,10 +10,10 @@ async function fixture(t, latest = '1.0.1') {
   const dir = await mkdtemp(path.join(tmpdir(), 'pixelprint-update-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const globalRoot = path.join(dir, 'node_modules');
-  const root = path.join(globalRoot, '@double-coding-lab', 'pixelprint-cli');
+  const root = path.join(globalRoot, '@double-coding', 'pixelprint-cli');
   const cache = path.join(dir, 'cache');
   await mkdir(root, { recursive: true });
-  const info = { name: '@double-coding-lab/pixelprint-cli', version: '1.0.0' };
+  const info = { name: '@double-coding/pixelprint-cli', version: '1.0.0' };
   await writeFile(path.join(root, 'package.json'), JSON.stringify(info));
   const calls = [],
     events = [];
@@ -62,7 +62,7 @@ test('成功命令自动检查并精确更新全局包，缓存一天且不触�
   assert.equal(result.status, 'updated');
   assert.equal(result.latest, '1.0.1');
   const install = f.calls.find((call) => call.args[0] === 'install');
-  assert.ok(install.args.includes('@double-coding-lab/pixelprint-cli@1.0.1'));
+  assert.ok(install.args.includes('@double-coding/pixelprint-cli@1.0.1'));
   assert.ok(install.args.includes('--ignore-scripts'));
   assert.equal(install.options.timeout, 60000);
   assert.equal(Object.hasOwn(install.options.env, 'PIXELPRINT_TOKEN'), false);
@@ -143,7 +143,7 @@ test('并发更新只有一个安装；不安装本地项目或链接目录，�
   await mkdir(source);
   await writeFile(
     path.join(source, 'package.json'),
-    JSON.stringify({ name: '@double-coding-lab/pixelprint-cli', version: '1.0.0' }),
+    JSON.stringify({ name: '@double-coding/pixelprint-cli', version: '1.0.0' }),
   );
   const before = f.calls.length;
   assert.equal(

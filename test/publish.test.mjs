@@ -9,9 +9,9 @@ import { publishRelease } from '../scripts/publish.mjs';
 async function fixture(t) {
   const directory = await mkdtemp(path.join(tmpdir(), 'pixelprint-publish-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const pkg = { name: '@double-coding-lab/pixelprint-cli', version: '1.0.0',
+  const pkg = { name: '@double-coding/pixelprint-cli', version: '1.0.0',
     repository: { url: 'https://github.com/double-coding-lab/PixelPrintCLI.git' } };
-  const filename = 'double-coding-lab-pixelprint-cli-1.0.0.tgz';
+  const filename = 'double-coding-pixelprint-cli-1.0.0.tgz';
   const bytes = Buffer.from('offline fixture; no npm publish');
   await writeFile(path.join(directory, filename), bytes);
   await writeFile(path.join(directory, 'SHA256SUMS'), `${createHash('sha256').update(bytes).digest('hex')}  ${filename}\n`);
