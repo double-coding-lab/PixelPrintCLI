@@ -2,7 +2,7 @@
 
 从本机终端连接 [PixelPrint 在线平台](https://pp.lantao.work/) 或自行部署的开源服务，完成登录、个人凭据配置、设计稿生成、续聊、进度查看和源码下载。任务在服务器运行，本机仅需 Node.js 24+。
 
-源码位于[独立仓库 PixelPrintCLI](https://github.com/double-coding-lab/PixelPrintCLI)，npm 包名为 `@double-coding-lab/pixelprint-cli`，提供 `pixelprint` 命令。
+源码位于[独立仓库 PixelPrintCLI](https://github.com/double-coding-lab/PixelPrintCLI)，npm 包名为 `@double-coding/pixelprint-cli`，提供 `pixelprint` 命令。
 
 ## 从源码安装
 
@@ -16,7 +16,7 @@ pixelprint --version
 pixelprint --help
 ```
 
-维护者发布 npm 包后可使用 `npm install --global @double-coding-lab/pixelprint-cli`。本次只准备包，不执行 npm 发布。
+维护者发布 npm 包后可使用 `npm install --global @double-coding/pixelprint-cli`。发布状态以 npm 和 GitHub Release 为准。
 
 ## 默认工作区
 
@@ -35,7 +35,7 @@ pixelprint progress '<会话ID>' --no-update  # 本次跳过
 export PIXELPRINT_AUTO_UPDATE=0            # 持续禁用自动更新
 ```
 
-使用本人 npm 仓库配置，只更新 `@double-coding-lab/pixelprint-cli`，不会修改平台登录配置、模型或 Figma 凭据、已下载的代码。查询子进程各最多等待5秒，安装最多60秒；并发调用只允许一个更新进程。手动 `update` 可绕过每日缓存。新版须先发布到 npm，旧版首次需要手动升级；通过源码、npx或链接安装的版本使用原安装方式更新。
+使用本人 npm 仓库配置，只更新 `@double-coding/pixelprint-cli`，不会修改平台登录配置、模型或 Figma 凭据、已下载的代码。查询子进程各最多等待5秒，安装最多60秒；并发调用只允许一个更新进程。手动 `update` 可绕过每日缓存。新版须先发布到 npm，旧版首次需要手动升级；通过源码、npx或链接安装的版本使用原安装方式更新。
 
 ## 登录和个人配置
 

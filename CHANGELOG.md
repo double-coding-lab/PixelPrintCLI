@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- npm包使用现有组织 `@double-coding/pixelprint-cli`，GitHub仓库保持 `double-coding-lab/PixelPrintCLI`。
+
 - 默认生成复用个人CLI工作区，支持显式指定其他工作区；默认工作区不可删除，其中会话可按权限删除。
 - 保留本人模型和Figma凭据预检，适配服务端个人设计稿会话自动补选本人Figma凭据。
 
