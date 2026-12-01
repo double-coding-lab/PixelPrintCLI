@@ -1,5 +1,10 @@
 # 更新记录
 
+## 1.0.1
+
+- 精简安装说明，直接使用 npm 安装，移除源码安装与自动更新介绍。
+- 通过 GitHub Actions 验证 npm 可信发布。
+
 ## 1.0.0
 
 - npm包使用现有组织 `@double-coding/pixelprint-cli`，GitHub仓库保持 `double-coding-lab/PixelPrintCLI`。

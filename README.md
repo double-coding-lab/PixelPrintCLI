@@ -4,38 +4,19 @@
 
 源码位于[独立仓库 PixelPrintCLI](https://github.com/double-coding-lab/PixelPrintCLI)，npm 包名为 `@double-coding/pixelprint-cli`，提供 `pixelprint` 命令。
 
-## 从源码安装
+## 安装
 
 ```bash
-git clone https://github.com/double-coding-lab/PixelPrintCLI.git
-cd PixelPrintCLI
-npm ci
-npm run check
-npm install --global .
+npm install --global @double-coding/pixelprint-cli
 pixelprint --version
 pixelprint --help
 ```
-
-维护者发布 npm 包后可使用 `npm install --global @double-coding/pixelprint-cli`。发布状态以 npm 和 GitHub Release 为准。
 
 ## 默认工作区
 
 生成任务默认复用个人区的「CLI 工作区」（首次自动创建）。该工作区不可删除、不能转为团队工作区，其中的会话仍可删除。重命名后继续复用，`--workspace` 或 `--new-workspace` 可显式覆盖默认选择。
 
 提交前会检查本人的模型与Figma凭据，未配置时提前提示；不会借用其他成员凭据。此能力需要服务端部署配套接口。
-
-## 自动更新
-
-npm 全局安装后，交互终端命令成功结束时每天最多检查一次稳定版，发现新版后自动更新，下次运行生效。更新失败不会改变本次任务结果；JSON、CI、源码、本地项目和链接安装默认跳过自动更新。
-
-```bash
-pixelprint update --check   # 只检查版本，无需登录
-pixelprint update           # 立即更新npm全局安装
-pixelprint progress '<会话ID>' --no-update  # 本次跳过
-export PIXELPRINT_AUTO_UPDATE=0            # 持续禁用自动更新
-```
-
-使用本人 npm 仓库配置，只更新 `@double-coding/pixelprint-cli`，不会修改平台登录配置、模型或 Figma 凭据、已下载的代码。查询子进程各最多等待5秒，安装最多60秒；并发调用只允许一个更新进程。手动 `update` 可绕过每日缓存。新版须先发布到 npm，旧版首次需要手动升级；通过源码、npx或链接安装的版本使用原安装方式更新。
 
 ## 登录和个人配置
 
@@ -84,7 +65,7 @@ pixelprint progress '<会话ID>' --watch
 pixelprint pull '<会话ID>' --out ./generated-source
 ```
 
-默认创建**个人工作区**；指定工作区时沿平台权限校验。生成前检查本人模型及 Figma 凭据，首条需求和生成任务原子入队，避免重复生成。`--prompt` 是功能或交互的补充要求；`--out` 是成功后的本机源码目录，必须不存在。
+默认复用个人区的 **CLI 工作区**；指定工作区时沿平台权限校验。生成前检查本人模型及 Figma 凭据，首条需求和生成任务原子入队，避免重复生成。`--prompt` 是功能或交互的补充要求；`--out` 是成功后的本机源码目录，必须不存在。
 
 `chat` 遇到平台正在提问时提交回答，否则发送新需求；`--resume` 继续原中断轮次，不接受新需求文字。更新模型配置不替换已绑定会话的原凭据修订，新会话使用新配置；共享会话按平台实际发起人规则处理。
 
@@ -114,7 +95,7 @@ pixelprint pull '<会话ID>' --out ./generated-source
 
 ## 维护与发布
 
-日常提交由独立CI运行测试、打包与独立安装验证；版本标签触发GitHub Release并附带安装包和SHA256校验和。npm自动发布按仓库设置单独启用，普通提交不发布。
+日常提交由独立CI运行测试、打包与独立安装验证；版本标签触发GitHub Release并附带安装包和SHA256校验和。版本标签同时触发 npm 发布，普通提交不发布。
 
 完整版本管理、流水线及npm配置见[发布管理](docs/发布管理.md)。CLI不依赖服务仓源码；服务端需发布配套授权API，使用既有Redis，无需新表或OAuth App。
 
