@@ -1,0 +1,39 @@
+lib/main.mjs
+  s_e16f52fd1de115::t_99ff0a711651bf 13
+  s_a4e26e740c8ebc::t_14d0ee1268fd6e 240-241
+  s_e16f52fd1de115::t_993ecb8deb2119 96
+  s_a4e26e740c8ebc::t_86052f28d6f3fa 66,248,260,265
+lib/sessions.mjs
+  s_a4e26e740c8ebc::t_86052f28d6f3fa 16,38,53
+  s_a4e26e740c8ebc::t_14d0ee1268fd6e 30
+lib/display.mjs
+  s_a4e26e740c8ebc::t_14d0ee1268fd6e 201,209-211,229
+lib/help.mjs
+  s_e16f52fd1de115::t_99ff0a711651bf 1,4,6-7,31,71,113-114,117,125,129,131,162-163
+  s_e16f52fd1de115::t_993ecb8deb2119 2-3,5,8-30,32-70,72-112,115-116,118-122,126-128,130,132-161,164-174
+  s_e16f52fd1de115::t_4a736af35e078b 123-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "52a43c2e61579d19cac2398897cbdb8b4e23f3fe",
+  "prompts": {},
+  "sessions": {
+    "s_a4e26e740c8ebc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a17c5d-a8a9-7e90-8b85-0ffe53c5e35f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Lands-1203 <61341868+Lands-1203@users.noreply.github.com>"
+    },
+    "s_e16f52fd1de115": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c7b0-40f3-7e81-a139-8f8d612ae806",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Lands-1203 <61341868+Lands-1203@users.noreply.github.com>"
+    }
+  }
+}
