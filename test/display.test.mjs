@@ -240,3 +240,60 @@ test("NO_COLOR禁止交互终端颜色，待回答反馈仍可读", (t) => {
   assert.ok(lines.some((x) => x.includes("请选择方案")));
   assert.equal(lines.join("\n").includes("\x1b["), false);
 });
+
+test("全部会话标题、空状态及翻页命令保留all筛选", () => {
+  const lines = [];
+  const view = createDisplay({ output: (line) => lines.push(line) });
+  view.emit("sessions", {
+    all: true,
+    rows: [],
+    total: 0,
+    page: 1,
+    pageSize: 20,
+  });
+  assert.match(lines.join("\n"), /全部会话/);
+  assert.match(lines.join("\n"), /暂无会话/);
+  lines.length = 0;
+  view.emit("sessions", {
+    all: true,
+    rows: [],
+    total: 21,
+    page: 1,
+    pageSize: 20,
+  });
+  assert.match(lines.join("\n"), /sessions --all --page 2/);
+  assert.doesNotMatch(lines.join("\n"), /sessions --active/);
+});
+
+test("all模式保留多个工作区的完成和空闲会话，沿用可信平台链接", async () => {
+  let route;
+  const result = await activeSessions(
+    {
+      server: "https://platform.example.test",
+      json: async (path) => {
+        route = path;
+        return {
+          total: 2,
+          rows: [
+            { workspaceId: "w1", sessionId: "done", status: "succeeded" },
+            { workspaceId: "w2", sessionId: "empty", status: "idle" },
+          ],
+        };
+      },
+    },
+    { all: true },
+  );
+  assert.equal(route, "/api/d2c/sessions?page=1&pageSize=20");
+  assert.deepEqual(
+    result.rows.map((r) => r.status),
+    ["succeeded", "idle"],
+  );
+  assert.deepEqual(
+    result.rows.map((r) => r.workspaceId),
+    ["w1", "w2"],
+  );
+  assert.equal(
+    result.rows[1].url,
+    "https://platform.example.test/workbench/w2/sessions/empty",
+  );
+});

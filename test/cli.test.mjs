@@ -116,7 +116,10 @@ async function fixture(t) {
         { sessionId: "s1", workspaceId: "w1", activeRunId: "r1" },
         201,
       );
-    if (url.pathname === "/api/d2c/sessions/active") {
+    if (
+      url.pathname === "/api/d2c/sessions/active" ||
+      url.pathname === "/api/d2c/sessions"
+    ) {
       if (state.activeDenied) return send(null, 403);
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
@@ -773,4 +776,29 @@ test("活动列表不依赖个人模型或Figma配置，权限拒绝不触发写
   f.state.activeDenied = true;
   await assert.rejects(f.run(["sessions"]), /权限拒绝.*403/);
   assert.equal(JSON.stringify(f.output).includes(f.token), false);
+});
+
+test("sessions默认进行中、all查询跨工作区所有状态，互斥参数不请求平台", async (t) => {
+  const f = await fixture(t);
+  let start = f.calls.length;
+  assert.equal(await f.run(["sessions"]), 0);
+  assert.equal(f.calls[start].path, "/api/d2c/sessions/active");
+  assert.equal(f.output.at(-1).all, false);
+  start = f.calls.length;
+  assert.equal(
+    await f.run(["sessions", "--all", "--page", "2", "--page-size", "10"]),
+    0,
+  );
+  assert.equal(f.calls[start].path, "/api/d2c/sessions");
+  assert.equal(f.calls[start].query.get("page"), "2");
+  assert.equal(f.calls[start].query.get("pageSize"), "10");
+  assert.equal(f.output.at(-1).all, true);
+  assert.ok(f.calls.slice(start).every((x) => x.method === "GET"));
+  start = f.calls.length;
+  await assert.rejects(
+    f.run(["sessions", "--active", "--all"]),
+    /不能同时使用/,
+  );
+  await assert.rejects(f.run(["sessions", "--all", "--page", "0"]), /--page/);
+  assert.equal(f.calls.length, start);
 });

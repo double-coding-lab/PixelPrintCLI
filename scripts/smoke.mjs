@@ -35,12 +35,15 @@ const output = execFileSync(process.execPath, [entry, "--help"], {
 if (
   !output.includes("credentials model") ||
   !output.includes("generate") ||
-  !output.includes("update [--check]") ||
-  !output.includes("sessions [--active]") ||
+  !output.includes("update") ||
+  !output.includes("sessions") ||
   !output.includes("--verbose") ||
   !output.includes("开源")
 )
   throw new Error("独立安装后的CLI帮助无效");
+const sessionsHelp = execFileSync(process.execPath, [entry, "sessions", "--help"], { encoding: "utf8" });
+if (!sessionsHelp.includes("--all") || !sessionsHelp.includes("--active"))
+  throw new Error("独立安装后的会话筛选帮助无效");
 const version = execFileSync(process.execPath, [entry, "--version"], {
   encoding: "utf8",
 }).trim();
