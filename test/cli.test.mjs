@@ -105,6 +105,8 @@ async function fixture(t) {
         ...body,
       });
     }
+    if (url.pathname === "/api/d2c/workspaces/cli" && req.method === "POST")
+      return send({ workspaceId: "w1", teamId: null });
     if (url.pathname === "/api/d2c/workspaces" && req.method === "POST")
       return send({ workspaceId: "w1" });
     if (url.pathname === "/api/d2c/workspaces/w1")
@@ -226,10 +228,7 @@ test("完整HTTP闭环：浏览器授权、个人工作区、带需求生成、S
       .length,
     1,
   );
-  assert.equal(
-    f.calls.find((x) => x.path === "/api/d2c/workspaces").body.teamId,
-    null,
-  );
+  assert.ok(f.calls.some((x) => x.path === "/api/d2c/workspaces/cli"));
   assert.equal(
     f.calls.find((x) => x.path.endsWith("/sessions")).body.initialMessage,
     "实现切换交互",
@@ -658,4 +657,21 @@ test("全局版本命令不需要登录，和当前npm包版本保持一致", as
     await readFile(new URL("../package.json", import.meta.url), "utf8"),
   );
   assert.deepEqual(values, [pkg.version]);
+});
+
+
+test("默认生成复用CLI工作区，显式工作区参数继续有效", async (t) => {
+  const f = await fixture(t);
+  await f.run(["login", "--no-open"]);
+  const design = "https://www.figma.com/design/AbC123/demo?node-id=1-2";
+  await f.run(["generate", design, "--no-watch"]);
+  await f.run(["generate", design, "--no-watch"]);
+  assert.equal(f.calls.filter(x => x.path === "/api/d2c/workspaces/cli").length, 2);
+  assert.equal(f.calls.filter(x => x.path === "/api/d2c/workspaces").length, 0);
+  await f.run(["generate", design, "--workspace", "w1", "--no-watch"]);
+  assert.equal(f.calls.filter(x => x.path === "/api/d2c/workspaces/cli").length, 2);
+  await f.run(["generate", design, "--new-workspace", "独立项目", "--no-watch"]);
+  assert.deepEqual(f.calls.find(x => x.path === "/api/d2c/workspaces").body, { name: "独立项目", teamId: null });
+  for (const call of f.calls.filter(x => x.path.endsWith("/sessions")))
+    assert.ok(call.body.credentialId);
 });
