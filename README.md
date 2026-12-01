@@ -34,11 +34,11 @@ pixelprint credentials status
 
 两条凭据配置命令会**隐藏输入密钥**。也可在网页中保存后直接复用，无需重复配置。模型需支持工具调用；Figma Token 需有设计稿的读取与图片渲染权限。
 
-| 凭据 | 用途 | 保存位置 |
-| --- | --- | --- |
-| CLI 登录授权 | 以当前平台账号访问 API | 本机私有配置，按平台来源隔离 |
-| 模型 API Key | 用户自己的模型调用 | 平台加密保存，CLI 不落盘、不回显 |
-| Figma Token | 用户自己的设计稿读取和切图 | 平台加密保存，CLI 不落盘、不回显 |
+| 凭据         | 用途                       | 保存位置                         |
+| ------------ | -------------------------- | -------------------------------- |
+| CLI 登录授权 | 以当前平台账号访问 API     | 本机私有配置，按平台来源隔离     |
+| 模型 API Key | 用户自己的模型调用         | 平台加密保存，CLI 不落盘、不回显 |
+| Figma Token  | 用户自己的设计稿读取和切图 | 平台加密保存，CLI 不落盘、不回显 |
 
 GitHub 和访客用户必须配置自己的模型连接。CLI 不使用平台模型或其他成员的 Key。访客授权不会延长原临时身份期限；需要长期保留数据建议用 GitHub 或本地账号。授权到期后重新登录，同一账号可访问原有数据。
 
@@ -71,21 +71,54 @@ pixelprint pull '<会话ID>' --out ./generated-source
 
 关闭终端、Ctrl+C 或客户端超时只停止本机等待，后台任务继续。再次执行 `progress --watch` 可补读进度；源码下载会创建冻结版本，指定 `--version` 可复用已有版本。下载校验 ZIP 路径、文件类型和解压体积，拒绝覆盖已有目录。
 
+## 查找进行中的会话
+
+```bash
+pixelprint sessions --active
+pixelprint sessions --active --page 2 --page-size 20
+```
+
+列表显示有权访问工作区中的排队、生成中、等待回答和停止中的会话，包含名称、工作区、会话 ID、最近活动时间和在线地址；已结束会话不在此列表。`sessions` 不带 `--active` 时也查询进行中的会话。
+
+`generate` 创建会话后立即分行显示在线地址和重连命令，不必等生成结束，`--no-watch` 同样会输出。例如：
+
+```text
+PixelPrint · H5 · 活动首页
+会话 ID：<会话ID>
+在线查看：
+https://pp.lantao.work/workbench/<工作区ID>/sessions/<会话ID>
+重新连接：pixelprint progress <会话ID> --watch
+```
+
+使用自建平台时，链接会使用本次 `--server` 或当前登录平台。完整地址便于终端识别为可点击链接，具体点击方式由终端设置决定；访问权限仍由平台校验。
+
+## 进度展示
+
+默认使用中文阶段和状态，合并重复阶段，按平台实际切图数量显示进展，批量汇总文件更新和常规文件读写。错误、反馈、排查编号及待回答问题始终保留；文件更新次数不是唯一文件数量。
+
+```bash
+pixelprint progress '<会话ID>' --watch --verbose
+pixelprint progress '<会话ID>' --watch --json
+```
+
+`--verbose` 逐项展示可读事件；`--json` 不做展示合并，每条事件保留 seq、类型和可读正文，并补充安全的阶段、计数及诊断字段，不展开工具参数和源码正文。仅交互终端使用颜色，设置 `NO_COLOR` 可关闭。显示的“本次查看用时”是客户端等待时间，不是服务端任务总耗时。关闭终端只停止本机等待。
+
 ## 参数
 
-| 命令 | 参数及值 |
-| --- | --- |
-| `login` | `--no-open` 不自动打开浏览器；授权默认等待5分钟 |
-| `credentials status` | 查询本人模型和Figma配置状态，不返回密钥 |
-| `credentials model` | 必填 `--base-url` HTTP(S)接口根地址、`--model` 模型名；可选 `--token-stdin` |
-| `credentials figma` | 可选 `--token-stdin`，否则隐藏输入 |
+| 命令                   | 参数及值                                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `login`                | `--no-open` 不自动打开浏览器；授权默认等待5分钟                                                                                                                                       |
+| `credentials status`   | 查询本人模型和Figma配置状态，不返回密钥                                                                                                                                               |
+| `credentials model`    | 必填 `--base-url` HTTP(S)接口根地址、`--model` 模型名；可选 `--token-stdin`                                                                                                           |
+| `credentials figma`    | 可选 `--token-stdin`，否则隐藏输入                                                                                                                                                    |
+| `sessions`             | `--active` 查询进行中会话（也是默认行为）；`--page` 1～1000000，默认1；`--page-size` 1～50，默认20                                                                                    |
 | `generate <Figma地址>` | `--target h5\|rn`，默认h5；`--workspace ID` 与 `--new-workspace 名称` 互斥；`--name` 会话名；`--credential` 本人Figma凭据ID；`--prompt` 补充需求；`--out` 新目录；`--no-watch` 只提交 |
-| `chat <会话ID> [内容]` | `--resume` 恢复中断轮次；`--no-watch` 只提交；`--request-id` 幂等请求ID |
-| `progress <会话ID>` | `--watch` 持续查看；`--after` 非负事件序号，默认0 |
-| `pull <会话ID>` | 必填 `--out` 新目录；`--version` 已有冻结版本ID |
-| `logout` | 删除所选平台本机授权，不停止任务或撤销其他客户端 |
-| `--version` | 直接查看当前安装的CLI版本，无需登录 |
-| 所有命令 | `--server` 平台根地址；`--json` 输出NDJSON；`--timeout` 1～86400秒，业务等待默认10800秒；`--help` |
+| `chat <会话ID> [内容]` | `--resume` 恢复中断轮次；`--no-watch` 只提交；`--request-id` 幂等请求ID                                                                                                               |
+| `progress <会话ID>`    | `--watch` 持续查看；`--after` 非负事件序号，默认0                                                                                                                                     |
+| `pull <会话ID>`        | 必填 `--out` 新目录；`--version` 已有冻结版本ID                                                                                                                                       |
+| `logout`               | 删除所选平台本机授权，不停止任务或撤销其他客户端                                                                                                                                      |
+| `--version`            | 直接查看当前安装的CLI版本，无需登录                                                                                                                                                   |
+| 所有命令               | `--server` 平台根地址；`--json` 输出NDJSON；`--verbose` 逐项进度；`--timeout` 1～86400秒，业务等待默认10800秒；`--help`                                                               |
 
 `generate --no-watch` 与 `--out` 互斥。平台地址使用 HTTPS，本机开发允许回环 HTTP。接口和下载不会跨源转发授权，不自动重发写请求。
 
@@ -100,3 +133,5 @@ pixelprint pull '<会话ID>' --out ./generated-source
 完整版本管理、流水线及npm配置见[发布管理](docs/发布管理.md)。CLI不依赖服务仓源码；服务端需发布配套授权API，使用既有Redis，无需新表或OAuth App。
 
 登录提示授权地址无效时，确认`--server`与部署配置`server.publicUrl`的来源一致；服务端源码与部署说明见[PixelPrintService](https://github.com/double-coding-lab/PixelPrintService)。
+
+维护知识见[社区 CLI 知识索引](.Knowledge/index.md)，记录活动会话接口、终端展示与个人凭据边界。

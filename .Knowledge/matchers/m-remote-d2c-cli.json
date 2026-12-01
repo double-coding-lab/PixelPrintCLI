@@ -1,0 +1,21 @@
+{
+  "id": "m-remote-d2c-cli",
+  "version": "1.0.0",
+  "schema": "flow2spec.matcher.v1",
+  "includeAny": [
+    "CLI",
+    "命令行",
+    "终端生成",
+    "远程D2C",
+    "源码下载",
+    "登录授权",
+    "进度重连",
+    "CLI自动更新",
+    "pixelprint update",
+    "检查更新",
+    "活动会话",
+    "会话列表",
+    "终端输出",
+    "在线地址"
+  ]
+}

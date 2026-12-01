@@ -1,0 +1,28 @@
+{
+  "version": "3.8.0",
+  "knowledgeRoot": ".Knowledge",
+  "matcherKey": "matcherId",
+  "sourceOfTruth": ".Knowledge/manifest-routing.json",
+  "fallbackTopic": "remote-d2c-cli",
+  "topicDependencies": {},
+  "topicPaths": {
+    "remote-d2c-cli": ".Knowledge/topics/remote-d2c-cli.md"
+  },
+  "taskToTopicRules": [
+    {
+      "task": "remote-d2c-cli",
+      "matcherId": "m-remote-d2c-cli",
+      "matcherPath": ".Knowledge/matchers/m-remote-d2c-cli.json",
+      "topics": [
+        "remote-d2c-cli"
+      ],
+      "summary": "社区CLI登录凭据、活动会话、终端进度和下载"
+    }
+  ],
+  "topicMetadata": {
+    "remote-d2c-cli": {
+      "primary": "feature",
+      "confidence": "inferred"
+    }
+  }
+}
