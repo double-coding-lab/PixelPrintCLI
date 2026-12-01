@@ -36,6 +36,8 @@ if (
   !output.includes("credentials model") ||
   !output.includes("generate") ||
   !output.includes("update [--check]") ||
+  !output.includes("sessions [--active]") ||
+  !output.includes("--verbose") ||
   !output.includes("开源")
 )
   throw new Error("独立安装后的CLI帮助无效");

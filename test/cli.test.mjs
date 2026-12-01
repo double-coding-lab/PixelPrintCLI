@@ -116,6 +116,29 @@ async function fixture(t) {
         { sessionId: "s1", workspaceId: "w1", activeRunId: "r1" },
         201,
       );
+    if (url.pathname === "/api/d2c/sessions/active") {
+      if (state.activeDenied) return send(null, 403);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          success: true,
+          rows: [
+            {
+              sessionId: "s1",
+              workspaceId: "w1",
+              name: "生成首页",
+              workspaceName: "个人CLI工作区",
+              status: "running",
+              target: "h5",
+              runId: "r1",
+              updatedAt: "2026-12-01T00:00:00Z",
+            },
+          ],
+          total: 1,
+        }),
+      );
+      return;
+    }
     if (url.pathname === "/api/d2c/sessions/s1")
       return send({
         sessionId: "s1",
@@ -659,19 +682,95 @@ test("全局版本命令不需要登录，和当前npm包版本保持一致", as
   assert.deepEqual(values, [pkg.version]);
 });
 
-
 test("默认生成复用CLI工作区，显式工作区参数继续有效", async (t) => {
   const f = await fixture(t);
   await f.run(["login", "--no-open"]);
   const design = "https://www.figma.com/design/AbC123/demo?node-id=1-2";
   await f.run(["generate", design, "--no-watch"]);
   await f.run(["generate", design, "--no-watch"]);
-  assert.equal(f.calls.filter(x => x.path === "/api/d2c/workspaces/cli").length, 2);
-  assert.equal(f.calls.filter(x => x.path === "/api/d2c/workspaces").length, 0);
+  assert.equal(
+    f.calls.filter((x) => x.path === "/api/d2c/workspaces/cli").length,
+    2,
+  );
+  assert.equal(
+    f.calls.filter((x) => x.path === "/api/d2c/workspaces").length,
+    0,
+  );
   await f.run(["generate", design, "--workspace", "w1", "--no-watch"]);
-  assert.equal(f.calls.filter(x => x.path === "/api/d2c/workspaces/cli").length, 2);
-  await f.run(["generate", design, "--new-workspace", "独立项目", "--no-watch"]);
-  assert.deepEqual(f.calls.find(x => x.path === "/api/d2c/workspaces").body, { name: "独立项目", teamId: null });
-  for (const call of f.calls.filter(x => x.path.endsWith("/sessions")))
+  assert.equal(
+    f.calls.filter((x) => x.path === "/api/d2c/workspaces/cli").length,
+    2,
+  );
+  await f.run([
+    "generate",
+    design,
+    "--new-workspace",
+    "独立项目",
+    "--no-watch",
+  ]);
+  assert.deepEqual(f.calls.find((x) => x.path === "/api/d2c/workspaces").body, {
+    name: "独立项目",
+    teamId: null,
+  });
+  for (const call of f.calls.filter((x) => x.path.endsWith("/sessions")))
     assert.ok(call.body.credentialId);
+});
+
+test("活动列表读取顶层分页与自建在线链接，不写入会话或调用模型", async (t) => {
+  const f = await fixture(t);
+  const start = f.calls.length;
+  assert.equal(
+    await f.run(["sessions", "--active", "--page", "2", "--page-size", "10"]),
+    0,
+  );
+  const result = f.output.at(-1);
+  assert.equal(result.type, "sessions");
+  assert.equal(result.total, 1);
+  assert.equal(result.rows[0].url, `${f.origin}/workbench/w1/sessions/s1`);
+  assert.equal(result.page, 2);
+  assert.equal(f.calls[start].query.get("pageSize"), "10");
+  assert.ok(f.calls.slice(start).every((x) => x.method === "GET"));
+  const before = f.calls.length;
+  await assert.rejects(f.run(["sessions", "--page-size", "51"]), /1～50/);
+  assert.equal(f.calls.length, before);
+});
+
+test("生成的普通输出突出在线地址与重连命令", async (t) => {
+  const f = await fixture(t);
+  const lines = [];
+  const run = (args) =>
+    main([...args, "--server", f.origin], {
+      store: f.store,
+      output: (line) => lines.push(line),
+      isTTY: false,
+    });
+  await run([
+    "generate",
+    "https://www.figma.com/design/AbC123/demo",
+    "--no-watch",
+  ]);
+  assert.ok(lines.includes(`${f.origin}/workbench/w1/sessions/s1`));
+  assert.ok(lines.some((x) => x.includes("pixelprint progress s1 --watch")));
+  assert.equal(
+    lines.some((x) => x.startsWith("session:") || x.includes("\x1b[")),
+    false,
+  );
+});
+
+test("活动列表不依赖个人模型或Figma配置，权限拒绝不触发写入", async (t) => {
+  const f = await fixture(t);
+  f.state.modelConfigured = false;
+  f.state.figmaConfigured = false;
+  const before = f.calls.length;
+  assert.equal(await f.run(["sessions", "--active"]), 0);
+  assert.ok(
+    f.calls
+      .slice(before)
+      .every(
+        (x) => x.path === "/api/d2c/sessions/active" && x.method === "GET",
+      ),
+  );
+  f.state.activeDenied = true;
+  await assert.rejects(f.run(["sessions"]), /权限拒绝.*403/);
+  assert.equal(JSON.stringify(f.output).includes(f.token), false);
 });
