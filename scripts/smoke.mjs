@@ -27,7 +27,7 @@ execFileSync(
 );
 const entry = path.join(
   prefix,
-  "lib/node_modules/@double-coding-lab/pixelprint-cli/bin/pixelprint.mjs",
+  "lib/node_modules/@double-coding/pixelprint-cli/bin/pixelprint.mjs",
 );
 const output = execFileSync(process.execPath, [entry, "--help"], {
   encoding: "utf8",

@@ -32,7 +32,7 @@ export async function publishRelease({ tag, pkg, directory = '.runtime/download'
   }, wait = delay,
 }) {
   validateRelease(tag, pkg);
-  const filename = `double-coding-lab-pixelprint-cli-${pkg.version}.tgz`;
+  const filename = `double-coding-pixelprint-cli-${pkg.version}.tgz`;
   const files = await readdir(directory);
   if (files.length !== 2 || !files.includes(filename) || !files.includes('SHA256SUMS'))
     throw new Error('Release安装包清单不匹配');

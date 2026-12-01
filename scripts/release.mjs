@@ -12,7 +12,7 @@ export function validateRelease(tag, pkg) {
   )
     throw new Error("发布标签必须为v<package.json版本>，且使用稳定版本号");
   if (
-    pkg.name !== "@double-coding-lab/pixelprint-cli" ||
+    pkg.name !== "@double-coding/pixelprint-cli" ||
     pkg.repository?.url !==
       "https://github.com/double-coding-lab/PixelPrintCLI.git"
   )
