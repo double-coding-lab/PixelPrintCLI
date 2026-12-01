@@ -71,14 +71,16 @@ pixelprint pull '<会话ID>' --out ./generated-source
 
 关闭终端、Ctrl+C 或客户端超时只停止本机等待，后台任务继续。再次执行 `progress --watch` 可补读进度；源码下载会创建冻结版本，指定 `--version` 可复用已有版本。下载校验 ZIP 路径、文件类型和解压体积，拒绝覆盖已有目录。
 
-## 查找进行中的会话
+## 查找会话
 
 ```bash
-pixelprint sessions --active
-pixelprint sessions --active --page 2 --page-size 20
+pixelprint sessions                       # 默认进行中
+pixelprint sessions --active              # 显式查询进行中
+pixelprint sessions --all                 # 所有工作区、全部状态
+pixelprint sessions --all --page 2 --page-size 20
 ```
 
-列表显示有权访问工作区中的排队、生成中、等待回答和停止中的会话，包含名称、工作区、会话 ID、最近活动时间和在线地址；已结束会话不在此列表。`sessions` 不带 `--active` 时也查询进行中的会话。
+默认显示所有有权访问工作区中排队、生成中、等待回答和停止中的会话。`--all` 包含已完成、失败、中断和空闲等全部状态；与 `--active` 互斥。列表包含名称、工作区、会话 ID、最近活动时间和在线地址，按页查询。
 
 `generate` 创建会话后立即分行显示在线地址和重连命令，不必等生成结束，`--no-watch` 同样会输出。例如：
 
@@ -92,6 +94,16 @@ https://pp.lantao.work/workbench/<工作区ID>/sessions/<会话ID>
 
 使用自建平台时，链接会使用本次 `--server` 或当前登录平台。完整地址便于终端识别为可点击链接，具体点击方式由终端设置决定；访问权限仍由平台校验。
 
+## 查看会话聊天过程
+
+```bash
+pixelprint progress '<会话ID>' --verbose          # 读取已有聊天、工具和执行过程
+pixelprint progress '<会话ID>' --verbose --watch  # 持续跟随新进展
+pixelprint progress '<会话ID>' --after 100         # 从指定事件序号后读取
+```
+
+`progress` 默认从头补读会话的公开时间线；普通模式汇总常规读写，`--verbose` 展示每条已支持的工具与阶段事件。需要完整子 Agent 记录和截图时，打开列表中的在线地址，在网页中展开处理过程。
+
 ## 进度展示
 
 默认使用中文阶段和状态，合并重复阶段，按平台实际切图数量显示进展，批量汇总文件更新和常规文件读写。错误、反馈、排查编号及待回答问题始终保留；文件更新次数不是唯一文件数量。
@@ -103,6 +115,18 @@ pixelprint progress '<会话ID>' --watch --json
 
 `--verbose` 逐项展示可读事件；`--json` 不做展示合并，每条事件保留 seq、类型和可读正文，并补充安全的阶段、计数及诊断字段，不展开工具参数和源码正文。仅交互终端使用颜色，设置 `NO_COLOR` 可关闭。显示的“本次查看用时”是客户端等待时间，不是服务端任务总耗时。关闭终端只停止本机等待。
 
+## 命令帮助
+
+`pixelprint --help` 查看命令用途和通用参数；`pixelprint <命令> --help` 查看该命令的参数含义、默认值、限制和示例。帮助无需登录，也不会提交任务。
+
+```bash
+pixelprint generate --help
+pixelprint sessions --help
+pixelprint chat --help
+pixelprint pull --help
+pixelprint credentials model --help
+```
+
 ## 参数
 
 | 命令                   | 参数及值                                                                                                                                                                              |
@@ -111,7 +135,7 @@ pixelprint progress '<会话ID>' --watch --json
 | `credentials status`   | 查询本人模型和Figma配置状态，不返回密钥                                                                                                                                               |
 | `credentials model`    | 必填 `--base-url` HTTP(S)接口根地址、`--model` 模型名；可选 `--token-stdin`                                                                                                           |
 | `credentials figma`    | 可选 `--token-stdin`，否则隐藏输入                                                                                                                                                    |
-| `sessions`             | `--active` 查询进行中会话（也是默认行为）；`--page` 1～1000000，默认1；`--page-size` 1～50，默认20                                                                                    |
+| `sessions`             | `--active` 默认进行中；`--all` 全部状态，二者互斥；`--page` 1～1000000，默认1；`--page-size` 1～50，默认20                                                                                    |
 | `generate <Figma地址>` | `--target h5\|rn`，默认h5；`--workspace ID` 与 `--new-workspace 名称` 互斥；`--name` 会话名；`--credential` 本人Figma凭据ID；`--prompt` 补充需求；`--out` 新目录；`--no-watch` 只提交 |
 | `chat <会话ID> [内容]` | `--resume` 恢复中断轮次；`--no-watch` 只提交；`--request-id` 幂等请求ID                                                                                                               |
 | `progress <会话ID>`    | `--watch` 持续查看；`--after` 非负事件序号，默认0                                                                                                                                     |

@@ -1,6 +1,6 @@
 ---
 id: remote-d2c-cli
-revision: 1
+revision: 2
 summary: "社区CLI登录凭据、活动会话、终端进度和下载"
 primary: feature
 confidence: inferred
@@ -30,3 +30,7 @@ confidence: inferred
 - [客户端终稿](../stock-docs/远程D2C客户端_终稿.md)
 - [命令说明](../../README.md)
 - [发布管理](../../docs/发布管理.md)
+
+## 分命令帮助
+
+help.mjs维护命令用途、参数值及默认值、互斥限制、示例和退出语义；根帮助列出命令总览，命令后加--help/-h查看详情。帮助在身份和网络处理前返回，未登录也可查看，不发请求或自动更新。两版保留各自目标与身份边界，社区版另有credentials status/model/figma详细帮助；密钥输入说明不把凭据ID当Token。
