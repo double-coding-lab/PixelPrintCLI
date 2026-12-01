@@ -27,6 +27,7 @@ export async function publishRelease({ tag, pkg, directory = '.runtime/download'
         '--ignore-scripts', `--registry=${registry}`], { timeout: 120000, maxBuffer: 1024 * 1024 });
     } catch (error) {
       const code = String(error.stderr ?? '').match(/npm error code (E[A-Z0-9_]+)/)?.[1];
+      if (code === 'E409') return; // 同版本可能仍在扫描，继续核对公开包完整性。
       throw new Error(`npm发布失败${code ? `（${code}）` : ''}，请核对Trusted Publisher或NPM_TOKEN发布权限`);
     }
   }, wait = delay,
@@ -56,13 +57,13 @@ export async function publishRelease({ tag, pkg, directory = '.runtime/download'
     return { status: 'already-published', name: pkg.name, version: pkg.version };
   }
   await publish(archive);
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 61; attempt++) {
     const remote = await fetchMetadata(url);
     if (remote) {
       verify(remote);
       return { status: 'published', name: pkg.name, version: pkg.version };
     }
-    if (attempt < 5) await wait(2000);
+    if (attempt < 60) await wait(10000);
   }
   throw new Error('npm尚未确认发布结果，请查询版本后重跑失败任务');
 }
