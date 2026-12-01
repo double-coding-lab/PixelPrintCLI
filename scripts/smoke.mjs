@@ -35,6 +35,7 @@ const output = execFileSync(process.execPath, [entry, "--help"], {
 if (
   !output.includes("credentials model") ||
   !output.includes("generate") ||
+  !output.includes("update [--check]") ||
   !output.includes("开源")
 )
   throw new Error("独立安装后的CLI帮助无效");

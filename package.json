@@ -1,6 +1,6 @@
 {
   "name": "@double-coding-lab/pixelprint-cli",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "PixelPrint 开源平台远程 D2C 命令行客户端",
   "type": "module",
   "bin": {
