@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag, e.g. v0.1.0
+        description: Existing version tag, e.g. v1.0.0
         required: true
         type: string
 permissions:
@@ -41,11 +41,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "$RELEASE_TAG" .runtime/pack/*.tgz .runtime/pack/SHA256SUMS \
-            --verify-tag --generate-notes --title "$RELEASE_TAG"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            mkdir -p .runtime/existing
+            gh release download "$RELEASE_TAG" --pattern SHA256SUMS --dir .runtime/existing
+            cmp .runtime/pack/SHA256SUMS .runtime/existing/SHA256SUMS
+            echo 'Existing release checksum matches; keeping immutable assets.'
+          else
+            gh release create "$RELEASE_TAG" .runtime/pack/*.tgz .runtime/pack/SHA256SUMS \
+              --verify-tag --generate-notes --title "$RELEASE_TAG"
+          fi
   npm:
     needs: release
-    if: vars.NPM_PUBLISH_ENABLED == 'true'
+    if: vars.NPM_PUBLISH_ENABLED != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -57,11 +64,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: "24"
           registry-url: https://registry.npmjs.org
+      - name: Install OIDC-capable npm
+        run: npm install --global npm@11 --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - run: node scripts/release.mjs
       - name: Publish exact GitHub Release archive to npm
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,14 +80,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo 'NPM_PUBLISH_ENABLED requires a package-scoped NPM_TOKEN secret.' >&2
-            exit 1
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            unset NODE_AUTH_TOKEN
+            echo 'Publishing with npm Trusted Publishing (OIDC).'
+          else
+            echo 'Publishing with configured NPM_TOKEN.'
           fi
           mkdir -p .runtime/download
           gh release download "$RELEASE_TAG" --pattern '*.tgz' --pattern SHA256SUMS --dir .runtime/download
-          cd .runtime/download
-          sha256sum --check SHA256SUMS
-          archives=(*.tgz)
-          test "${#archives[@]}" -eq 1
-          npm publish "${archives[0]}" --access public --provenance --ignore-scripts
+          node scripts/publish.mjs
