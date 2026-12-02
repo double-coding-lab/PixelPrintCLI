@@ -24,7 +24,12 @@ export function pack() {
   if (
     result.files.some(
       (file) =>
-        !["package.json", "README.md", "CHANGELOG.md"].includes(file.path) &&
+        ![
+          "package.json",
+          "README.md",
+          "CHANGELOG.md",
+          "assets/pixelprint-mark.svg",
+        ].includes(file.path) &&
         !/^(bin|lib)\/[A-Za-z0-9-]+\.mjs$/.test(file.path),
     )
   )

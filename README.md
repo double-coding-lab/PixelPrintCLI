@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/pixelprint-mark.svg" width="64" height="64" alt="PixelPrint Logo"></p>
+
 # PixelPrint Community CLI
 
 从本机终端连接 [PixelPrint 在线平台](https://pp.lantao.work/) 或自行部署的开源服务，完成登录、个人凭据配置、设计稿生成、续聊、进度查看和源码下载。任务在服务器运行，本机仅需 Node.js 24+。
