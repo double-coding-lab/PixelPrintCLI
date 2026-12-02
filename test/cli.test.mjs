@@ -106,14 +106,31 @@ async function fixture(t) {
       });
     }
     if (url.pathname === "/api/d2c/workspaces/cli" && req.method === "POST")
-      return send({ workspaceId: "w1", teamId: null });
+      return send({
+        workspaceId: body.target === "rn" ? "w-rn" : "w1",
+        teamId: null,
+        ...(state.omitCliTarget
+          ? {}
+          : {
+              cliTarget: Object.hasOwn(state, "cliTargetOverride")
+                ? state.cliTargetOverride
+                : body.target,
+            }),
+      });
     if (url.pathname === "/api/d2c/workspaces" && req.method === "POST")
       return send({ workspaceId: "w1" });
-    if (url.pathname === "/api/d2c/workspaces/w1")
-      return send({ workspaceId: "w1", status: "ready" });
-    if (url.pathname === "/api/d2c/workspaces/w1/sessions")
+    if (/^\/api\/d2c\/workspaces\/(w1|w-rn)$/.test(url.pathname))
+      return send({
+        workspaceId: url.pathname.split("/").at(-1),
+        status: "ready",
+      });
+    if (/^\/api\/d2c\/workspaces\/(w1|w-rn)\/sessions$/.test(url.pathname))
       return send(
-        { sessionId: "s1", workspaceId: "w1", activeRunId: "r1" },
+        {
+          sessionId: "s1",
+          workspaceId: url.pathname.split("/").at(-2),
+          activeRunId: "r1",
+        },
         201,
       );
     if (
@@ -719,6 +736,117 @@ test("默认生成复用CLI工作区，显式工作区参数继续有效", async
     assert.ok(call.body.credentialId);
 });
 
+test("默认生成按h5/rn传目标并使用返回工作区，显式选择和新建工作区不走默认入口", async (t) => {
+  const f = await fixture(t);
+  const design = "https://www.figma.com/design/AbC123/demo?node-id=1-2";
+  let before = f.calls.length;
+  for (const target of [undefined, "rn", "h5", "rn"]) {
+    before = f.calls.length;
+    await f.run([
+      "generate",
+      design,
+      ...(target ? ["--target", target] : []),
+      "--no-watch",
+    ]);
+    const calls = f.calls.slice(before);
+    const expectedTarget = target ?? "h5";
+    const workspaceId = expectedTarget === "rn" ? "w-rn" : "w1";
+    assert.deepEqual(
+      calls.find((call) => call.path === "/api/d2c/workspaces/cli").body,
+      { target: expectedTarget },
+    );
+    assert.equal(
+      calls.some((call) => call.path === "/api/d2c/workspaces"),
+      false,
+    );
+    const session = calls.find((call) => call.path.endsWith("/sessions"));
+    assert.equal(session.path, `/api/d2c/workspaces/${workspaceId}/sessions`);
+    assert.equal(session.body.target, expectedTarget);
+    assert.equal(f.output.at(-1).workspaceId, workspaceId);
+    assert.equal(
+      f.output.at(-1).url,
+      `${f.origin}/workbench/${workspaceId}/sessions/s1`,
+    );
+  }
+  for (const target of ["h5", "rn"]) {
+    before = f.calls.length;
+    await f.run([
+      "generate",
+      design,
+      "--target",
+      target,
+      "--workspace",
+      "w1",
+      "--no-watch",
+    ]);
+    let calls = f.calls.slice(before);
+    assert.equal(
+      calls.some(
+        (call) =>
+          call.path === "/api/d2c/workspaces/cli" ||
+          call.path === "/api/d2c/workspaces",
+      ),
+      false,
+    );
+    assert.equal(
+      calls.find((call) => call.path.endsWith("/sessions")).body.target,
+      target,
+    );
+    assert.equal(
+      calls.find((call) => call.path.endsWith("/sessions")).path,
+      "/api/d2c/workspaces/w1/sessions",
+    );
+    before = f.calls.length;
+    await f.run([
+      "generate",
+      design,
+      "--target",
+      target,
+      "--new-workspace",
+      "我的项目",
+      "--no-watch",
+    ]);
+    calls = f.calls.slice(before);
+    assert.equal(
+      calls.some((call) => call.path === "/api/d2c/workspaces/cli"),
+      false,
+    );
+    assert.deepEqual(
+      calls.find((call) => call.path === "/api/d2c/workspaces").body,
+      { name: "我的项目", teamId: null },
+    );
+    assert.equal(
+      calls.find((call) => call.path.endsWith("/sessions")).body.target,
+      target,
+    );
+  }
+});
+
+test("所有工作区选择路径都在网络请求前拒绝不支持的目标", async (t) => {
+  const f = await fixture(t);
+  for (const options of [
+    [],
+    ["--workspace", "w1"],
+    ["--new-workspace", "项目"],
+  ]) {
+    for (const target of ["xtaro", "", "H5", "web"]) {
+      const before = f.calls.length;
+      await assert.rejects(
+        f.run([
+          "generate",
+          "https://www.figma.com/design/AbC123/demo",
+          "--target",
+          target,
+          ...options,
+          "--no-watch",
+        ]),
+        /h5、rn/,
+      );
+      assert.equal(f.calls.length, before);
+    }
+  }
+});
+
 test("活动列表读取顶层分页与自建在线链接，不写入会话或调用模型", async (t) => {
   const f = await fixture(t);
   const start = f.calls.length;
@@ -801,4 +929,41 @@ test("sessions默认进行中、all查询跨工作区所有状态，互斥参数
   );
   await assert.rejects(f.run(["sessions", "--all", "--page", "0"]), /--page/);
   assert.equal(f.calls.length, start);
+});
+
+test("目标工作区标记缺失或不符时禁止创建会话，显式工作区不要求新协议", async (t) => {
+  for (const state of [{ omitCliTarget: true }, { cliTargetOverride: "rn" }]) {
+    const f = await fixture(t);
+    Object.assign(f.state, state);
+    await assert.rejects(
+      f.run([
+        "generate",
+        "https://www.figma.com/design/abc",
+        "--target",
+        "h5",
+        "--no-watch",
+      ]),
+      /升级服务端/,
+    );
+    assert.equal(
+      f.calls.some((x) => x.method === "POST" && x.path.endsWith("/sessions")),
+      false,
+    );
+    await f.run([
+      "generate",
+      "https://www.figma.com/design/abc",
+      "--target",
+      "h5",
+      "--workspace",
+      "w1",
+      "--no-watch",
+    ]);
+    assert.equal(
+      f.calls.some(
+        (x) =>
+          x.method === "POST" && x.path === "/api/d2c/workspaces/w1/sessions",
+      ),
+      true,
+    );
+  }
 });
