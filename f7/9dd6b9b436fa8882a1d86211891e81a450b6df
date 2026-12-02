@@ -1,0 +1,23 @@
+lib/help.mjs
+  s_e16f52fd1de115::t_72390070a2c1fc 66-67
+lib/main.mjs
+  s_e16f52fd1de115::t_eea7b6aade9a94 402
+  s_e16f52fd1de115::t_6c5ddd85d87207 96-98,403-405
+  s_e16f52fd1de115::t_72390070a2c1fc 373,401
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f79dd6b9b436fa8882a1d86211891e81a450b6df",
+  "prompts": {},
+  "sessions": {
+    "s_e16f52fd1de115": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c7b0-40f3-7e81-a139-8f8d612ae806",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Lands-1203 <61341868+Lands-1203@users.noreply.github.com>"
+    }
+  }
+}
