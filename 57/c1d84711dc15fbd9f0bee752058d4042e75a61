@@ -1,0 +1,32 @@
+package-lock.json
+  s_e16f52fd1de115::t_2530194bf92568 3,9
+scripts/package.mjs
+  s_e16f52fd1de115::t_b8e3b4b7249041 27-30,32
+  s_e16f52fd1de115::t_9a45b988dd5fc1 31
+CHANGELOG.md
+  s_e16f52fd1de115::t_51a8e5120ea6a1 3-8
+README.md
+  s_e16f52fd1de115::t_557f142cae724a 1-2
+assets/pixelprint-mark.svg
+  s_e16f52fd1de115::t_e14f964ce900b0 1-5
+docs/发布管理.md
+  s_e16f52fd1de115::t_dfa755c0548980 20,29-30,35
+package.json
+  s_e16f52fd1de115::t_bba6df793002dc 3,16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "57c1d84711dc15fbd9f0bee752058d4042e75a61",
+  "prompts": {},
+  "sessions": {
+    "s_e16f52fd1de115": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c7b0-40f3-7e81-a139-8f8d612ae806",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Lands-1203 <61341868+Lands-1203@users.noreply.github.com>"
+    }
+  }
+}
