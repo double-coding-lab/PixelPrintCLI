@@ -16,6 +16,13 @@
     "活动会话",
     "会话列表",
     "终端输出",
-    "在线地址"
+    "在线地址",
+    "团队工作区",
+    "team list",
+    "team create",
+    "workspaces list",
+    "workspaces create",
+    "--team",
+    "CLI工作区归属"
   ]
 }

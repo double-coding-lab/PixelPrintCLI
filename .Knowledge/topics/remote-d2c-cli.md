@@ -1,7 +1,7 @@
 ---
 id: remote-d2c-cli
-revision: 4
-summary: "社区CLI登录凭据、活动会话、终端进度和下载"
+revision: 5
+summary: "社区 CLI 登录凭据、团队与工作区、生成目标、活动会话、进度和下载"
 primary: feature
 confidence: inferred
 ---
@@ -40,3 +40,10 @@ help.mjs维护命令用途、参数值及默认值、互斥限制、示例和退
 - 服务端按规范化身份与目标派生稳定 ID，唯一索引仲裁并发；重命名继续复用。新旧 CLI 工作区均保持个人归属、禁止删除，显式 workspace/new-workspace 沿原权限选择。
 - 省略 target 的旧客户端沿用原 CLI 工作区；历史工作区及会话保留，不按目标迁移。新 CLI 在创建会话前核对响应 cliTarget，缺失或不符即中止并提示升级。全部服务实例先升级，再发布 CLI；服务端回滚也须保留目标协议。
 - 公仓只开放 h5/rn，xtaro 请求由接口及 CLI 拒绝。
+
+## 团队、工作区和生成目标
+
+- 登录后可用 `team list`、`team create`、`workspaces list`、`workspaces create` 查询或创建目标。`teams` 是 `team` 的别名。列表默认每页 20 项，最多 100 项。工作区可用 `--personal` 或 `--team ID` 筛选。查询和创建无需模型或设计凭据。
+- `generate --team ID` 要同时提供 `--workspace ID` 或 `--new-workspace 名称`。客户端校验工作区归属和就绪状态，服务端创建会话时再次核对权限。先升级配套服务端，再使用团队参数。客户端不缓存团队选择。
+- 默认按 H5 和 RN 分别复用个人 CLI 工作区。创建者可在网页将工作区转入已加入的团队，也可转回个人。转入团队后，已有会话随工作区共享，下次默认生成会复用或创建个人工作区。CLI 工作区仍不可删除。
+- 实现见 `lib/organizations.mjs`、`lib/main.mjs` 和 `lib/help.mjs`。回归见 `test/cli.test.mjs`、`test/help.test.mjs`。

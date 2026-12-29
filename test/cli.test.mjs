@@ -105,6 +105,44 @@ async function fixture(t) {
         ...body,
       });
     }
+    const team = {
+      teamId: "t1",
+      name: "设计组",
+      memberCount: 3,
+      isOwner: true,
+    };
+    const workspace = {
+      workspaceId: "w1",
+      name: "首页",
+      teamId: null,
+      status: "ready",
+      activeResourceRevisionId: "resource-1",
+    };
+    if (url.pathname === "/api/d2c/teams/t1")
+      return state.forbidTeam
+        ? send(null, 403)
+        : send({ ...team, ...state.team });
+    if (url.pathname === "/api/d2c/teams" && req.method === "POST")
+      return send({ ...team, name: body.name }, 201);
+    if (
+      ["/api/d2c/teams", "/api/d2c/workspaces"].includes(url.pathname) &&
+      req.method === "GET"
+    ) {
+      const row = url.pathname.endsWith("/teams")
+        ? team
+        : { ...workspace, ...state.workspace };
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(
+        JSON.stringify({
+          success: true,
+          rows: [
+            { ...row, members: ["hidden"], latestSession: { name: "hidden" } },
+          ],
+          total: 5,
+          ...state.page,
+        }),
+      );
+    }
     if (url.pathname === "/api/d2c/workspaces/cli" && req.method === "POST")
       return send({
         workspaceId: body.target === "rn" ? "w-rn" : "w1",
@@ -118,12 +156,16 @@ async function fixture(t) {
             }),
       });
     if (url.pathname === "/api/d2c/workspaces" && req.method === "POST")
-      return send({ workspaceId: "w1" });
+      return send({ ...workspace, ...body, ...state.created }, 202);
     if (/^\/api\/d2c\/workspaces\/(w1|w-rn)$/.test(url.pathname))
-      return send({
-        workspaceId: url.pathname.split("/").at(-1),
-        status: "ready",
-      });
+      return state.forbidWorkspace
+        ? send(null, 404)
+        : send({
+            ...workspace,
+            workspaceId: url.pathname.split("/").at(-1),
+            ...state.workspace,
+            ...state.polls?.shift(),
+          });
     if (/^\/api\/d2c\/workspaces\/(w1|w-rn)\/sessions$/.test(url.pathname))
       return send(
         {
@@ -762,6 +804,7 @@ test("默认生成按h5/rn传目标并使用返回工作区，显式选择和新
     const session = calls.find((call) => call.path.endsWith("/sessions"));
     assert.equal(session.path, `/api/d2c/workspaces/${workspaceId}/sessions`);
     assert.equal(session.body.target, expectedTarget);
+    assert.ok(!("teamId" in session.body));
     assert.equal(f.output.at(-1).workspaceId, workspaceId);
     assert.equal(
       f.output.at(-1).url,
@@ -966,4 +1009,177 @@ test("目标工作区标记缺失或不符时禁止创建会话，显式工作�
       true,
     );
   }
+});
+
+test("团队和工作区分页沿用顶层 rows/total，仅输出安全字段并保留筛选", async (t) => {
+  const f = await fixture(t);
+  const start = f.calls.length;
+  await f.run(["team", "list", "--page", "2", "--page-size", "1"]);
+  assert.equal(f.calls.at(-1).path, "/api/d2c/teams");
+  assert.equal(f.calls.at(-1).query.toString(), "page=2&pageSize=1");
+  assert.equal(f.output.at(-1).rows[0].teamId, "t1");
+  assert.equal(f.output.at(-1).total, 5);
+  await f.run(["workspaces", "--personal"]);
+  assert.equal(
+    f.calls.at(-1).query.toString(),
+    "page=1&pageSize=20&scope=personal",
+  );
+  assert.equal(f.output.at(-1).rows[0].teamId, null);
+  f.state.workspace = { teamId: "t1" };
+  await f.run(["workspaces", "list", "--team", "t1", "--page-size", "100"]);
+  assert.equal(
+    f.calls.at(-1).query.toString(),
+    "page=1&pageSize=100&teamId=t1",
+  );
+  assert.equal(f.output.at(-1).rows[0].workspaceId, "w1");
+  assert.doesNotMatch(JSON.stringify(f.output), /hidden/);
+  const lines = [];
+  const display = (...args) =>
+    main([...args, "--server", f.origin], {
+      store: f.store,
+      output: (line) => lines.push(line),
+    });
+  await display("workspaces", "--team", "t1", "--page-size", "1");
+  assert.match(lines.join("\n"), /首页.*w1.*t1.*ready/);
+  assert.match(
+    lines.at(-1),
+    /workspaces list --team t1 --page 2 --page-size 1/,
+  );
+  f.state.page = { rows: [], total: 0 };
+  await display("teams");
+  assert.match(lines.at(-1), /暂无可用团队/);
+  assert.ok(
+    f.calls
+      .slice(start)
+      .every(
+        (call) => call.method === "GET" && !call.path.includes("credentials"),
+      ),
+  );
+  f.state.page = { rows: null };
+  await assert.rejects(f.run(["teams"]), /格式无效/);
+  f.state.page = {};
+  await assert.rejects(f.run(["workspaces", "--personal"]), /归属/);
+});
+
+test("创建团队和工作区只发送名称及明确归属，不发起生成", async (t) => {
+  const f = await fixture(t);
+  const start = f.calls.length;
+  await f.run(["teams", "create", "--name", "  设计组 "]);
+  assert.equal(f.output.at(-1).teamId, "t1");
+  await f.run(["workspaces", "create", "个人"]);
+  assert.equal(f.output.at(-1).teamId, null);
+  await f.run(["workspaces", "create", "首页", "--team", "t1"]);
+  assert.equal(f.output.at(-1).teamId, "t1");
+  assert.equal(f.output.at(-1).workspaceId, "w1");
+  assert.deepEqual(
+    f.calls.slice(start).map(({ path, body }) => [path, body]),
+    [
+      ["/api/d2c/teams", { name: "设计组" }],
+      ["/api/d2c/workspaces", { name: "个人", teamId: null }],
+      ["/api/d2c/teams/t1", undefined],
+      ["/api/d2c/workspaces", { name: "首页", teamId: "t1" }],
+    ],
+  );
+});
+
+const generate = ["generate", "https://www.figma.com/design/abc", "--no-watch"];
+
+test("无效ID、名称、分页、子命令及冲突参数在请求前被拒绝", async (t) => {
+  const f = await fixture(t);
+  const start = f.calls.length;
+  for (const args of [
+    ["team", "list", "--page", "1000001"],
+    ["teams", "--page-size", "101"],
+    ["team", "create", "--page", "1"],
+    ["team", "create", " "],
+    ["team", "create", "one", "--name", "two"],
+    ["team", "delete"],
+    ["workspaces", "list", "--team", "t1", "--personal"],
+    ["workspaces", "create", "--name", "x".repeat(201)],
+    ["workspaces", "create", "bad\nname"],
+    ["workspaces", "--team", ""],
+    [...generate, "--team", "t1"],
+    [...generate, "--workspace", ""],
+    [...generate, "--workspace", "w1", "--team", "../t1"],
+    [...generate, "--new-workspace", "  "],
+    [...generate, "--new-workspace", "首页", "--workspace", "w1"],
+  ])
+    await assert.rejects(f.run(args));
+  assert.equal(f.calls.length, start);
+});
+
+test("团队生成支持已有工作区和新建工作区，复查就绪后仅发起一次会话", async (t) => {
+  const f = await fixture(t);
+  f.state.workspace = { teamId: "t1" };
+  for (const selection of [
+    ["--workspace", "w1"],
+    ["--new-workspace", " 首页 "],
+  ]) {
+    const start = f.calls.length;
+    f.state.polls = [{ status: "preparing", activeResourceRevisionId: null }];
+    await f.run([...generate, "--team", "t1", ...selection, "--target", "rn"]);
+    const calls = f.calls.slice(start);
+    assert.equal(
+      calls.filter((c) => c.path === "/api/d2c/workspaces/w1").length,
+      2,
+    );
+    const writes = calls.filter((c) => c.method === "POST");
+    assert.equal(writes.length, selection[0] === "--workspace" ? 1 : 2);
+    if (writes.length === 2)
+      assert.deepEqual(writes[0].body, { name: "首页", teamId: "t1" });
+    assert.equal(writes.at(-1).path, "/api/d2c/workspaces/w1/sessions");
+    assert.equal(writes.at(-1).body.target, "rn");
+    assert.equal(writes.at(-1).body.teamId, "t1");
+    assert.equal(f.output.at(-1).teamId, "t1");
+  }
+  f.state.workspace = {};
+  await f.run(generate);
+  assert.equal(f.output.at(-1).teamId, null);
+});
+
+test("权限变化、归属不符、工作区未就绪都不会提交会话", async (t) => {
+  const f = await fixture(t);
+  const start = f.calls.length;
+  const args = [...generate, "--team", "t1", "--workspace", "w1"];
+  f.state.forbidTeam = true;
+  await assert.rejects(
+    f.run(["workspaces", "create", "首页", "--team", "t1"]),
+    /403/,
+  );
+  await assert.rejects(
+    f.run([...generate, "--team", "t1", "--new-workspace", "首页"]),
+    /403/,
+  );
+  f.state.forbidTeam = false;
+  f.state.team = { teamId: "t2" };
+  await assert.rejects(f.run(args), /团队ID/);
+  f.state.team = {};
+  f.state.forbidWorkspace = true;
+  await assert.rejects(f.run(args), /404/);
+  f.state.forbidWorkspace = false;
+  for (const workspace of [
+    { teamId: null },
+    { teamId: "other" },
+    { workspaceId: "other" },
+    { status: "failed" },
+    { status: "unknown" },
+    { activeResourceRevisionId: null },
+  ]) {
+    f.state.workspace = { teamId: "t1", ...workspace };
+    await assert.rejects(f.run(args), /归属|工作区/);
+  }
+  f.state.workspace = { teamId: "t1" };
+  f.state.polls = [{ status: "preparing" }, { teamId: null }];
+  await assert.rejects(f.run(args), /归属/);
+  assert.equal(
+    f.calls.slice(start).filter((call) => call.method === "POST").length,
+    0,
+  );
+  await assert.rejects(f.run(generate), /归属/);
+  f.state.created = { teamId: null };
+  await assert.rejects(
+    f.run([...generate, "--team", "t1", "--new-workspace", "首页"]),
+    /归属/,
+  );
+  assert.ok(!f.calls.some((call) => call.path.endsWith("/sessions")));
 });

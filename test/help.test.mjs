@@ -29,6 +29,8 @@ test("总览帮助说明命令用途、通用参数和退出行为，未登录�
       "login",
       "logout",
       "update",
+      "team",
+      "workspaces",
       "sessions",
       "generate",
       "chat",
@@ -57,6 +59,9 @@ test("每条命令提供自己的参数含义、默认值及示例，帮助不�
     login: ["--no-open", "300", "授权"],
     logout: ["清除", "不停止"],
     update: ["--check", "不安装", "npm"],
+    team: ["list", "create", "1～100", "--page-size", "--name"],
+    teams: ["list", "create", "--page"],
+    workspaces: ["list", "create", "--personal", "--team", "互斥", "默认20"],
     sessions: ["--active", "--all", "互斥", "--page-size", "默认20", "1～50"],
     generate: [
       "--prompt",
@@ -64,6 +69,7 @@ test("每条命令提供自己的参数含义、默认值及示例，帮助不�
       "--target",
       "--credential",
       "不是Token",
+      "--team",
       "--workspace",
       "--new-workspace",
       "--no-watch",
@@ -86,6 +92,11 @@ test("每条命令提供自己的参数含义、默认值及示例，帮助不�
     assert.match(text, /示例/);
     if (command === "generate")
       assert.equal(text.includes("xtaro"), !community);
+  }
+  for (const command of ["team", "teams", "workspaces"]) {
+    assert.match(await help([command, "create", "-h"]), /--name/);
+    assert.match(await help([command, "list", "--help"]), /--page-size/);
+    await assert.rejects(help([command, "delete", "--help"]), /list、create/);
   }
   await assert.rejects(help(["unknown", "--help"]), /未知命令/);
 });

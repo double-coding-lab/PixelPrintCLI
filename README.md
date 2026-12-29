@@ -16,7 +16,7 @@ pixelprint --help
 
 ## 默认工作区
 
-生成任务默认复用个人区与生成目标对应的 CLI 工作区（首次自动创建）。该工作区不可删除、不能转为团队工作区，其中的会话仍可删除。重命名后继续复用，`--workspace` 或 `--new-workspace` 可显式覆盖默认选择。
+生成任务默认复用个人区与生成目标对应的 CLI 工作区（首次自动创建）。创建者可在平台将它转入已加入的团队，也可转回个人。转入团队后，下一次默认生成会复用或新建个人工作区。CLI 工作区不可删除，其中的会话仍可按权限删除。重命名不影响复用。`--workspace` 或 `--new-workspace` 可显式覆盖默认选择。
 
 提交前会检查本人的模型与Figma凭据，未配置时提前提示；不会借用其他成员凭据。此能力需要服务端部署配套接口。
 
@@ -53,6 +53,28 @@ pixelprint credentials figma --token-stdin < /private/path/figma-token
 ```
 
 密钥文件请限制读取权限。不要把真实 Token 写在命令、脚本日志或仓库中。
+
+## 选择团队和工作区
+
+登录后可直接查询或创建团队和工作区，无需配置模型或 Figma。用列表或创建结果中的 ID 选择目标。CLI 不保存上次选择，切换账号或平台后请重新查询。
+
+```bash
+pixelprint team list
+pixelprint team create '设计组'
+pixelprint workspaces list --personal
+pixelprint workspaces list --team '<团队ID>' --page 1 --page-size 20
+pixelprint workspaces create '个人项目'
+pixelprint workspaces create '首页' --team '<团队ID>'
+```
+
+`team` 也可写成 `teams`。省略 `list` 默认查询第一页，每页 20 项。`workspaces list` 默认查询全部可访问工作区，`--personal` 和 `--team` 互斥。创建时名称为 1～200 字符，也可以通过 `--name` 传入。未指定团队时，新工作区归个人。
+
+生成时，`--team` 必须搭配以下两种选择之一。已有工作区必须属于指定团队。CLI 会在提交会话前检查工作区归属和资源状态。使用 `--team` 时，平台在创建会话的事务内再次校验归属和权限，请先升级至支持此参数的服务端。
+
+```bash
+pixelprint generate '<Figma地址>' --team '<团队ID>' --workspace '<工作区ID>'
+pixelprint generate '<Figma地址>' --team '<团队ID>' --new-workspace '活动页'
+```
 
 ## 生成、续聊和下载
 
@@ -122,6 +144,8 @@ pixelprint progress '<会话ID>' --watch --json
 `pixelprint --help` 查看命令用途和通用参数；`pixelprint <命令> --help` 查看该命令的参数含义、默认值、限制和示例。帮助无需登录，也不会提交任务。
 
 ```bash
+pixelprint team --help
+pixelprint workspaces create --help
 pixelprint generate --help
 pixelprint sessions --help
 pixelprint chat --help
@@ -131,20 +155,22 @@ pixelprint credentials model --help
 
 ## 参数
 
-| 命令                   | 参数及值                                                                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `login`                | `--no-open` 不自动打开浏览器；授权默认等待5分钟                                                                                                                                       |
-| `credentials status`   | 查询本人模型和Figma配置状态，不返回密钥                                                                                                                                               |
-| `credentials model`    | 必填 `--base-url` HTTP(S)接口根地址、`--model` 模型名；可选 `--token-stdin`                                                                                                           |
-| `credentials figma`    | 可选 `--token-stdin`，否则隐藏输入                                                                                                                                                    |
-| `sessions`             | `--active` 默认进行中；`--all` 全部状态，二者互斥；`--page` 1～1000000，默认1；`--page-size` 1～50，默认20                                                                                    |
-| `generate <Figma地址>` | `--target h5\|rn`，默认h5；`--workspace ID` 与 `--new-workspace 名称` 互斥；`--name` 会话名；`--credential` 本人Figma凭据ID；`--prompt` 补充需求；`--out` 新目录；`--no-watch` 只提交 |
-| `chat <会话ID> [内容]` | `--resume` 恢复中断轮次；`--no-watch` 只提交；`--request-id` 幂等请求ID                                                                                                               |
-| `progress <会话ID>`    | `--watch` 持续查看；`--after` 非负事件序号，默认0                                                                                                                                     |
-| `pull <会话ID>`        | 必填 `--out` 新目录；`--version` 已有冻结版本ID                                                                                                                                       |
-| `logout`               | 删除所选平台本机授权，不停止任务或撤销其他客户端                                                                                                                                      |
-| `--version`            | 直接查看当前安装的CLI版本，无需登录                                                                                                                                                   |
-| 所有命令               | `--server` 平台根地址；`--json` 输出NDJSON；`--verbose` 逐项进度；`--timeout` 1～86400秒，业务等待默认10800秒；`--help`                                                               |
+| 命令                                             | 参数及值                                                                                                                                                                                                                            |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `login`                                          | `--no-open` 不自动打开浏览器；授权默认等待5分钟                                                                                                                                                                                     |
+| `credentials status`                             | 查询本人模型和Figma配置状态，不返回密钥                                                                                                                                                                                             |
+| `credentials model`                              | 必填 `--base-url` HTTP(S)接口根地址、`--model` 模型名；可选 `--token-stdin`                                                                                                                                                         |
+| `credentials figma`                              | 可选 `--token-stdin`，否则隐藏输入                                                                                                                                                                                                  |
+| `sessions`                                       | `--active` 默认进行中；`--all` 全部状态，二者互斥；`--page` 1～1000000，默认1；`--page-size` 1～50，默认20                                                                                                                          |
+| `team list`、`workspaces list`                   | `--page` 1～1000000，`--page-size` 1～100。工作区可用 `--personal` 或 `--team ID` 筛选                                                                                                                                              |
+| `team create <名称>`、`workspaces create <名称>` | 工作区可选 `--team ID`，默认个人                                                                                                                                                                                                    |
+| `generate <Figma地址>`                           | `--team ID` 指定团队，需同时选择或新建工作区。`--target h5\|rn`，默认h5；`--workspace ID` 与 `--new-workspace 名称` 互斥；`--name` 会话名；`--credential` 本人Figma凭据ID；`--prompt` 补充需求；`--out` 新目录；`--no-watch` 只提交 |
+| `chat <会话ID> [内容]`                           | `--resume` 恢复中断轮次；`--no-watch` 只提交；`--request-id` 幂等请求ID                                                                                                                                                             |
+| `progress <会话ID>`                              | `--watch` 持续查看；`--after` 非负事件序号，默认0                                                                                                                                                                                   |
+| `pull <会话ID>`                                  | 必填 `--out` 新目录；`--version` 已有冻结版本ID                                                                                                                                                                                     |
+| `logout`                                         | 删除所选平台本机授权，不停止任务或撤销其他客户端                                                                                                                                                                                    |
+| `--version`                                      | 直接查看当前安装的CLI版本，无需登录                                                                                                                                                                                                 |
+| 所有命令                                         | `--server` 平台根地址；`--json` 输出NDJSON；`--verbose` 逐项进度；`--timeout` 1～86400秒，业务等待默认10800秒；`--help`                                                                                                             |
 
 `generate --no-watch` 与 `--out` 互斥。平台地址使用 HTTPS，本机开发允许回环 HTTP。接口和下载不会跨源转发授权，不自动重发写请求。
 

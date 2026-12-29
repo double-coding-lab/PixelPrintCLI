@@ -19,3 +19,10 @@ CLI 位于独立公开仓库，默认连接公开平台，也支持自建平台�
 lib/help.mjs提供总览与分命令说明，main在读取登录文件、发起网络请求前返回帮助。参数含义、默认值、示例及状态语义可由pixelprint <命令> --help查看；test/help.test.mjs验证所有命令离线可查和版本间目标、凭据差异。
 
 默认工作区映射为 h5 → WEB CLI 工作区、rn → RN CLI 工作区。默认请求传 target，身份和目标共同决定稳定工作区；省略 target 兼容原工作区。历史会话保留，显式工作区参数沿原规则覆盖。服务端先发布，CLI 后升级；无需迁移表结构。
+
+## 团队、工作区和生成目标
+
+- 登录后可用 `team list`、`team create`、`workspaces list`、`workspaces create` 查询或创建目标。`teams` 是 `team` 的别名。列表默认每页 20 项，最多 100 项。工作区可用 `--personal` 或 `--team ID` 筛选。查询和创建无需模型或设计凭据。
+- `generate --team ID` 要同时提供 `--workspace ID` 或 `--new-workspace 名称`。客户端校验工作区归属和就绪状态，服务端创建会话时再次核对权限。先升级配套服务端，再使用团队参数。客户端不缓存团队选择。
+- 默认按 H5 和 RN 分别复用个人 CLI 工作区。创建者可在网页将工作区转入已加入的团队，也可转回个人。转入团队后，已有会话随工作区共享，下次默认生成会复用或创建个人工作区。CLI 工作区仍不可删除。
+- 实现见 `lib/organizations.mjs`、`lib/main.mjs` 和 `lib/help.mjs`。回归见 `test/cli.test.mjs`、`test/help.test.mjs`。
